@@ -15,7 +15,7 @@ if (deliveryCheck) byId("intro").textContent = "本页仅核对本次报告，�
 const again = byId("again");
 const reset = byId("reset");
 const clear = byId("clear");
-const sdkUrl = "https://open.wuwangwo.top/sdk/h5/1.0.3/sdk.js";
+const sdkUrl = "https://open.wuwangwo.top/sdk/h5/1.0.4/sdk.js";
 // Website key stays in memory only. A new visit always needs a fresh key.
 let reconnect;
 let client,
