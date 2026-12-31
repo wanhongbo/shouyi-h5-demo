@@ -28,7 +28,7 @@ for (let index = 0; index < 67; index++) {
 const messages = {
   KEY_DISABLED: "网页 Key 已停用，请检查开放平台设置。",
   H5_DISABLED: "该账号尚未开通 H5 通话。",
-  ORIGIN_DENIED: "授权被拒绝。请检查账号准入、网页 Key 和页面底部的来源。",
+  ORIGIN_DENIED: "请检查网页 Key 是否有效。如果设置了允许的网站，请核对页面底部的来源。",
   CAPABILITY_DENIED: "当前 Key 未开通此项能力。",
   SESSION_EXPIRED: "本次授权已过期，请重新连接。",
   UNSUPPORTED_ENV: "请使用浏览器打开独立的 HTTPS 页面。",
@@ -104,6 +104,8 @@ function clearReceipt() {
 function bindReceipt(instance) {
   let callId,
     grant,
+    reportState,
+    connected = false,
     count = 0;
   const current = () => !leaving && instance === client;
   const show = (id, text) => {
@@ -114,17 +116,33 @@ function bindReceipt(instance) {
     clearReceipt();
     callId = event.callId;
     grant = undefined;
+    connected = false;
+    reportState = undefined;
     count = 0;
     byId("receipt").hidden = false;
     show("summary", "已创建通话");
-    show("delivery", "未收到报告副本");
+  });
+  instance.on("callState", ({ state }) => {
+    if (!current() || !callId || reportState) return;
+    if (state === "ACTIVE") connected = true;
+    const labels = {
+      ACTIVE: "通话已接通",
+      SAVING: "通话已结束，正在处理",
+      SAVED: "语音已保存",
+      FAILED: "通话中断或语音未能保存",
+    };
+    if (labels[state]) show("summary", labels[state]);
   });
   instance.on("reportState", (event) => {
     if (!current() || !callId) return;
+    reportState = event.state;
     const labels = {
       AVAILABLE: "报告已生成",
       PROCESSING: "报告正在生成",
-      UNAVAILABLE: "本次未生成报告",
+      UNAVAILABLE:
+        event.reason === "INSUFFICIENT_SAMPLE"
+          ? "有效语音不足，本次未生成报告"
+          : "本次未生成报告",
     };
     show("summary", labels[event.state] || "正在核对报告状态");
   });
@@ -135,7 +153,7 @@ function bindReceipt(instance) {
     count = 0;
     show(
       "delivery",
-      event.granted ? "已授权，等待结果回传" : "当前无副本交付授权",
+      event.granted ? "已授权，等待结果回传" : "本次未向测试页分享报告",
     );
     show("comparison", "");
   });
@@ -176,7 +194,14 @@ function bindReceipt(instance) {
     }
   });
   instance.on("closed", (event) => {
-    if (!current() || event.reason !== "EXPIRED") return;
+    if (!current()) return;
+    if (event.reason === "NO_REPORT" && callId) {
+      if (!reportState)
+        show("summary", connected ? "通话已结束，本次未生成报告" : "通话未完成");
+      show("delivery", "");
+      show("comparison", "");
+    }
+    if (event.reason !== "EXPIRED") return;
     grant = undefined;
     callId = undefined;
     clearReceipt();
@@ -189,7 +214,11 @@ function bind(instance) {
     report.hidden = !event.canOpenReport || !(event.replayUntilMs > Date.now());
     again.hidden = ["EXPIRED", "RECOVERY_REQUIRED"].includes(event.reason);
     showHost();
-    say(again.hidden ? "请断开连接并重新验证。" : "已返回测试页。");
+    if (event.reason === "NO_REPORT") {
+      say("如需报告，请在开始前选择生成报告，并保持连接，留出足够的有效说话时间。");
+    } else {
+      say(again.hidden ? "请断开连接并重新验证。" : "已返回测试页。");
+    }
   });
   instance.on("error", (error) => {
     if (instance === client && !leaving) explain(error);
