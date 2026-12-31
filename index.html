@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' https://open.wuwangwo.top/sdk/h5/1.0.0/sdk.js; style-src 'self' 'unsafe-inline'; connect-src https://open.wuwangwo.top; frame-src https://open.wuwangwo.top; form-action 'none'; base-uri 'none'; object-src 'none'"
+    />
+    <title>语音通话测试 · 守忆 H5 SDK</title>
+    <link rel="stylesheet" href="./page.css" />
+    <script src="./page.js" defer></script>
+  </head>
+  <body>
+    <main>
+      <section id="setup" aria-labelledby="title">
+        <header>
+          <strong
+            ><svg viewBox="0 0 32 32" aria-hidden="true">
+              <rect width="32" height="32" rx="10" fill="#00796f" />
+              <path
+                d="M7 14v4m4-8v12m5-16v20m5-15v10m4-7v4"
+                stroke="white"
+                stroke-width="2.5"
+                stroke-linecap="round"
+              />
+            </svg>
+            守忆</strong
+          ><span>H5 SDK&nbsp; / &nbsp;1.0.0</span>
+        </header>
+        <div id="content">
+          <svg
+            viewBox="0 0 400 92"
+            class="wave"
+            aria-hidden="true"
+            preserveAspectRatio="none"
+          >
+            <g
+              id="bars"
+              stroke="#09867b"
+              stroke-width="3"
+              stroke-linecap="round"
+            ></g>
+          </svg>
+          <h1 id="title">语音通话测试</h1>
+          <p id="intro">连接后先进入授权页，确认后才会请求麦克风权限。</p>
+          <form id="connect" autocomplete="off">
+            <label for="key">网页端 API Key</label>
+            <div class="entry">
+              <input
+                required
+                type="password"
+                id="key"
+                placeholder="粘贴以 oph5_ 开头的 Key"
+                spellcheck="false"
+                autocomplete="off"
+                autocapitalize="off"
+                aria-describedby="help message"
+                maxlength="80"
+              />
+              <button type="button" id="clear" hidden>清空</button>
+            </div>
+            <p id="help">仅本页使用，刷新后需重新填写。请勿输入服务端 Key。</p>
+            <button class="main" id="start" disabled>进入语音通话</button>
+          </form>
+          <div id="actions" hidden>
+            <button id="again" class="main">再次进入通话</button>
+            <button id="report" hidden>查看本次报告</button>
+            <button id="reset">断开并更换 Key</button>
+          </div>
+          <p role="status" id="message" aria-live="polite"></p>
+          <noscript>请启用 JavaScript 后重试。</noscript>
+        </div>
+        <footer>
+          <span id="origin"></span
+          ><a
+            href="https://open.wuwangwo.top/docs/guides/h5-sdk"
+            target="_blank"
+            rel="noopener noreferrer"
+            >接入指南 ↗</a
+          >
+        </footer>
+      </section>
+      <div id="call" hidden></div>
+    </main>
+  </body>
+</html>
