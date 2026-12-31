@@ -67,6 +67,13 @@
             <p id="help">仅本页使用，刷新后需重新填写。请勿输入服务端 Key。</p>
             <button class="main" id="start" disabled>进入语音通话</button>
           </form>
+          <section id="receipt" aria-label="回传核对" aria-live="polite" hidden>
+            <h2>本次通话</h2>
+            <p id="summary"></p>
+            <p id="delivery"></p>
+            <p id="comparison"></p>
+            <small>仅在本页核对，不保存报告内容。</small>
+          </section>
           <div id="actions" hidden>
             <button id="again" class="main">再次进入通话</button>
             <button id="report" hidden>查看本次报告</button>

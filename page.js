@@ -85,6 +85,7 @@ function loadSdk() {
 async function disconnect() {
   const old = client;
   client = undefined;
+  clearReceipt();
   key.value = "";
   report.hidden = true;
   again.hidden = false;
@@ -95,7 +96,94 @@ async function disconnect() {
     key.focus();
   }
 }
+function clearReceipt() {
+  byId("receipt").hidden = true;
+  for (const name of ["summary", "delivery", "comparison"])
+    byId(name).textContent = "";
+}
+function bindReceipt(instance) {
+  let callId,
+    grant,
+    count = 0;
+  const current = () => !leaving && instance === client;
+  const show = (id, text) => {
+    if (current()) byId(id).textContent = text;
+  };
+  instance.on("callCreated", (event) => {
+    if (!current()) return;
+    clearReceipt();
+    callId = event.callId;
+    grant = undefined;
+    count = 0;
+    byId("receipt").hidden = false;
+    show("summary", "已创建通话");
+    show("delivery", "未收到报告副本");
+  });
+  instance.on("reportState", (event) => {
+    if (!current() || !callId) return;
+    const labels = {
+      AVAILABLE: "报告已生成",
+      PROCESSING: "报告正在生成",
+      UNAVAILABLE: "本次未生成报告",
+    };
+    show("summary", labels[event.status] || "正在核对报告状态");
+  });
+  instance.on("archiveAccess", (event) => {
+    if (!current() || event.callId !== callId) return;
+    if (grant && event.accessEpoch <= grant.accessEpoch) return;
+    grant = event;
+    count = 0;
+    show(
+      "delivery",
+      event.granted ? "已授权，等待结果回传" : "当前无副本交付授权",
+    );
+    show("comparison", "");
+  });
+  instance.on("reportResult", async (snapshot) => {
+    if (
+      !current() ||
+      !grant?.granted ||
+      snapshot.callId !== callId ||
+      grant.accessEpoch !== snapshot.accessEpoch ||
+      grant.version !== snapshot.archiveConsentVersion
+    )
+      return;
+    const accepted = grant;
+    count += 1;
+    show("delivery", "已收到报告副本 · 回传 " + count + " 次");
+    if (count > 1) {
+      show("comparison", "同一授权下收到重复回传，请核对。");
+      return;
+    }
+    show("comparison", "正在按通话 ID 核对…");
+    try {
+      const read = await instance.getReportResult({ callId });
+      if (!current() || accepted !== grant || count !== 1) return;
+      const same =
+        read.status === "AVAILABLE" &&
+        read.callId === callId &&
+        read.archiveConsentVersion === accepted.version &&
+        read.accessEpoch === accepted.accessEpoch &&
+        snapshot.report &&
+        JSON.stringify(read) === JSON.stringify(snapshot);
+      show(
+        "comparison",
+        same ? "按通话 ID 查询与回传内容一致" : "本次查询与回传内容不一致",
+      );
+    } catch {
+      if (current() && accepted === grant && count === 1)
+        show("comparison", "未能完成本次查询核对");
+    }
+  });
+  instance.on("closed", (event) => {
+    if (!current() || event.reason !== "EXPIRED") return;
+    grant = undefined;
+    callId = undefined;
+    clearReceipt();
+  });
+}
 function bind(instance) {
+  bindReceipt(instance);
   instance.on("closed", (event) => {
     if (instance !== client || leaving) return;
     report.hidden = !event.canOpenReport || !(event.replayUntilMs > Date.now());

@@ -203,3 +203,25 @@ footer a {
     padding-bottom: max(20px, env(safe-area-inset-bottom));
   }
 }
+#receipt {
+  padding: 16px 18px;
+  margin: 18px 0;
+  background: #f0f8f5;
+  border: 1px solid #c8e4de;
+  border-radius: 14px;
+  color: #245449;
+  font-size: 15px;
+}
+#receipt h2 {
+  margin: 0 0 8px;
+  font-size: 17px;
+  color: #153b34;
+}
+#receipt p {
+  margin: 3px 0;
+}
+#receipt small {
+  display: block;
+  margin-top: 10px;
+  color: #486c65;
+}
