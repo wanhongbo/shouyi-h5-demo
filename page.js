@@ -6,12 +6,16 @@ const statusText = byId("message");
 const start = byId("start");
 const form = byId("connect");
 const actions = byId("actions");
-const setup = byId("setup");
 const report = byId("report");
+const withdraw = byId("withdraw");
+// The optional developer check stays outside of the consumer call and report.
+const deliveryCheck = location.hash === "#delivery";
+let fieldReady = false;
+if (deliveryCheck) byId("intro").textContent = "本页仅核对本次报告，不保存报告内容。";
 const again = byId("again");
 const reset = byId("reset");
 const clear = byId("clear");
-const sdkUrl = "https://open.wuwangwo.top/sdk/h5/1.0.2/sdk.js";
+const sdkUrl = "https://open.wuwangwo.top/sdk/h5/1.0.3/sdk.js";
 // Website key stays in memory only. A new visit always needs a fresh key.
 let reconnect;
 let client,
@@ -49,16 +53,20 @@ function sync() {
     clear.disabled =
     again.disabled =
     report.disabled =
+    withdraw.disabled =
     reset.disabled =
       busy;
   start.disabled = busy || !key.value.trim();
-  start.textContent = busy ? "正在连接…" : "进入语音通话";
+  start.textContent = busy ? "正在连接…" : deliveryCheck ? "连接" : "进入语音通话";
+  again.textContent = fieldReady ? "进入语音通话" : "再次进入通话";
   clear.hidden = !key.value.length;
   form.hidden = Boolean(client || reconnect);
   actions.hidden = !form.hidden;
 }
 function showHost() {
-  setup.hidden = false;
+  document.body.classList.remove("in-call");
+  call.classList.remove("field");
+  fieldReady = false;
   call.hidden = true;
   busy = false;
   sync();
@@ -100,6 +108,8 @@ async function disconnect() {
   }
 }
 function clearReceipt() {
+  withdraw.hidden = true;
+  withdraw.onclick = null;
   byId("receipt").hidden = true;
   for (const name of ["summary", "delivery", "comparison"])
     byId(name).textContent = "";
@@ -136,6 +146,21 @@ function bindReceipt(instance) {
     if (grant && event.accessEpoch <= grant.accessEpoch) return;
     grant = event;
     count = 0;
+    withdraw.hidden = !event.granted;
+    withdraw.onclick = async () => {
+      if (!current() || busy || grant !== event || !event.granted) return;
+      busy = true;
+      sync();
+      try {
+        await instance.revokeConsent({ callId, purpose: "ARCHIVE" });
+        if (current()) say("已停止分享本次报告。");
+      } catch (error) {
+        if (current()) explain(error);
+      } finally {
+        busy = false;
+        sync();
+      }
+    };
     show(
       "delivery",
       event.granted ? "已授权，等待结果回传" : "当前无副本交付授权",
@@ -230,7 +255,7 @@ async function mount() {
     clearReceipt();
     report.hidden = true;
     call.hidden = true;
-    setup.hidden = false;
+    document.body.classList.remove("in-call");
     await old.destroy();
   }
   if (leaving) return;
@@ -257,6 +282,18 @@ async function openView(view, renew = false) {
     const reused = Boolean(client) && !renew;
     if (!client || renew) await mount();
     if (leaving) return;
+    if (view === "call" && deliveryCheck && !fieldReady &&
+        client.capabilities.includes("report.result") && client.capabilities.includes("report.view")) {
+      await client.prepareReportSharing();
+      if (leaving) return;
+      fieldReady = true;
+      call.classList.add("field");
+      call.hidden = false;
+      busy = false;
+      sync();
+      say("");
+      return;
+    }
     if (view === "report") await client.openReport();
     else {
       report.hidden = true;
@@ -273,7 +310,9 @@ async function openView(view, renew = false) {
       }
     }
     if (leaving || !busy) return;
-    setup.hidden = true;
+    fieldReady = false;
+    call.classList.remove("field");
+    document.body.classList.add("in-call");
     call.hidden = false;
     busy = false;
   } catch (error) {

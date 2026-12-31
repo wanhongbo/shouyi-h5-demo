@@ -9,11 +9,11 @@
     <meta name="referrer" content="no-referrer" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self' https://open.wuwangwo.top/sdk/h5/1.0.2/sdk.js; style-src 'self' 'unsafe-inline'; connect-src https://open.wuwangwo.top; frame-src https://open.wuwangwo.top; form-action 'none'; base-uri 'none'; object-src 'none'"
+      content="default-src 'none'; script-src 'self' https://open.wuwangwo.top/sdk/h5/1.0.3/sdk.js; style-src 'self' 'unsafe-inline'; connect-src https://open.wuwangwo.top; frame-src https://open.wuwangwo.top; form-action 'none'; base-uri 'none'; object-src 'none'"
     />
     <title>语音通话测试 · 守忆 H5 SDK</title>
-    <link rel="stylesheet" href="./page.css" />
-    <script src="./page.js" defer></script>
+    <link rel="stylesheet" href="./page.css?v=103" />
+    <script src="./page.js?v=103" defer></script>
   </head>
   <body>
     <main>
@@ -30,7 +30,7 @@
               />
             </svg>
             守忆</strong
-          ><span>H5 SDK&nbsp; / &nbsp;1.0.2</span>
+          ><span>H5 SDK&nbsp; / &nbsp;1.0.3</span>
         </header>
         <div id="content">
           <svg
@@ -47,7 +47,7 @@
             ></g>
           </svg>
           <h1 id="title">语音通话测试</h1>
-          <p id="intro">连接后先进入授权页，确认后才会请求麦克风权限。</p>
+          <p id="intro">点击「开始对话」后才会请求麦克风权限。</p>
           <form id="connect" autocomplete="off">
             <label for="key">网页端 API Key</label>
             <div class="entry">
@@ -74,9 +74,11 @@
             <p id="comparison"></p>
             <small>仅在本页核对，不保存报告内容。</small>
           </section>
+          <div id="call" hidden></div>
           <div id="actions" hidden>
             <button id="again" class="main">再次进入通话</button>
             <button id="report" hidden>查看本次报告</button>
+            <button id="withdraw" hidden>停止分享本次报告</button>
             <button id="reset">断开并更换 Key</button>
           </div>
           <p role="status" id="message" aria-live="polite"></p>
@@ -88,11 +90,10 @@
             href="https://open.wuwangwo.top/docs/guides/h5-sdk"
             target="_blank"
             rel="noopener noreferrer"
-            >接入指南 ↗</a
+            >使用指南 ↗</a
           >
         </footer>
       </section>
-      <div id="call" hidden></div>
     </main>
   </body>
 </html>
