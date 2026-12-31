@@ -12,6 +12,8 @@ const again = byId("again");
 const reset = byId("reset");
 const clear = byId("clear");
 const sdkUrl = "https://open.wuwangwo.top/sdk/h5/1.0.1/sdk.js";
+// Website key stays in memory only. A new visit always needs a fresh key.
+let reconnect;
 let client,
   busy = false,
   leaving = false;
@@ -52,8 +54,8 @@ function sync() {
   start.disabled = busy || !key.value.trim();
   start.textContent = busy ? "正在连接…" : "进入语音通话";
   clear.hidden = !key.value.length;
-  form.hidden = Boolean(client);
-  actions.hidden = !client;
+  form.hidden = Boolean(client || reconnect);
+  actions.hidden = !form.hidden;
 }
 function showHost() {
   setup.hidden = false;
@@ -83,6 +85,7 @@ function loadSdk() {
   });
 }
 async function disconnect() {
+  reconnect = undefined;
   const old = client;
   client = undefined;
   clearReceipt();
@@ -184,39 +187,90 @@ function bindReceipt(instance) {
 }
 function bind(instance) {
   bindReceipt(instance);
+  let ready = false;
+  instance.on("callState", ({ state }) => {
+    ready = state === "READY";
+  });
   instance.on("closed", (event) => {
     if (instance !== client || leaving) return;
+    const expired = event.reason === "EXPIRED";
+    if (expired) {
+      if (busy) return; // The caller handles an expiry during openCall.
+      if (ready && !document.hidden) {
+        void openView("call", true);
+        return;
+      }
+      client = undefined;
+      void instance.destroy().catch(() => {});
+    }
+    ready = false;
     report.hidden = !event.canOpenReport || !(event.replayUntilMs > Date.now());
-    again.hidden = ["EXPIRED", "RECOVERY_REQUIRED"].includes(event.reason);
+    again.hidden = event.reason === "RECOVERY_REQUIRED";
     showHost();
     say(again.hidden ? "请断开连接并重新验证。" : "已返回测试页。");
   });
   instance.on("error", (error) => {
-    if (instance === client && !leaving) explain(error);
+    if (instance !== client || leaving) return;
+    if (["KEY_DISABLED", "H5_DISABLED", "ORIGIN_DENIED"].includes(error.code)) {
+      void disconnect().then(() => explain(error));
+      return;
+    }
+    // 1.0.1 can detect this after the visitor has been waiting on the consent page.
+    if (ready && error.code === "SESSION_WINDOW_TOO_SHORT") {
+      void openView("call", true);
+      return;
+    }
+    explain(error);
   });
 }
-async function openView(view) {
+async function mount() {
+  const old = client;
+  client = undefined;
+  if (old) {
+    clearReceipt();
+    report.hidden = true;
+    call.hidden = true;
+    setup.hidden = false;
+    await old.destroy();
+  }
+  if (leaving) return;
+  await loadSdk();
+  if (leaving) return;
+  const apiKey = key.value.trim();
+  const create = reconnect || (() => window.Shouyi.init({ apiKey, container: call }));
+  const instance = await create();
+  if (leaving) {
+    await instance.destroy();
+    return;
+  }
+  reconnect = create;
+  key.value = "";
+  client = instance;
+  bind(instance);
+}
+async function openView(view, renew = false) {
   if (busy || leaving) return;
   busy = true;
   sync();
   say("正在初始化语音服务…");
   try {
-    if (!client) {
-      await loadSdk();
-      if (leaving) return;
-      const instance = await window.Shouyi.init({
-        apiKey: key.value.trim(),
-        container: call,
-      });
-      if (leaving) return instance.destroy();
-      key.value = "";
-      client = instance;
-      bind(instance);
-    }
+    const reused = Boolean(client) && !renew;
+    if (!client || renew) await mount();
+    if (leaving) return;
     if (view === "report") await client.openReport();
     else {
       report.hidden = true;
-      await client.openCall();
+      try {
+        await client.openCall();
+      } catch (error) {
+        if (
+          !reused ||
+          !["SESSION_WINDOW_TOO_SHORT", "SESSION_EXPIRED"].includes(error?.code)
+        ) throw error;
+        // Only reopen the consent screen. Never redial or replay a report request.
+        await mount();
+        if (!leaving) await client.openCall();
+      }
     }
     if (leaving || !busy) return;
     setup.hidden = true;
@@ -225,7 +279,7 @@ async function openView(view) {
   } catch (error) {
     if (leaving) return;
     if (
-      ["SESSION_EXPIRED", "KEY_DISABLED", "ORIGIN_DENIED"].includes(error?.code)
+      ["SESSION_EXPIRED", "KEY_DISABLED", "H5_DISABLED", "ORIGIN_DENIED"].includes(error?.code)
     )
       await disconnect();
     showHost();
