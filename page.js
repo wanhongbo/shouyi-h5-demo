@@ -126,7 +126,7 @@ function bindReceipt(instance) {
       PROCESSING: "报告正在生成",
       UNAVAILABLE: "本次未生成报告",
     };
-    show("summary", labels[event.status] || "正在核对报告状态");
+    show("summary", labels[event.state] || "正在核对报告状态");
   });
   instance.on("archiveAccess", (event) => {
     if (!current() || event.callId !== callId) return;
