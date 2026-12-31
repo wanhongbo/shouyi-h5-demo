@@ -11,7 +11,7 @@ const report = byId("report");
 const again = byId("again");
 const reset = byId("reset");
 const clear = byId("clear");
-const sdkUrl = "https://open.wuwangwo.top/sdk/h5/1.0.0/sdk.js";
+const sdkUrl = "https://open.wuwangwo.top/sdk/h5/1.0.1/sdk.js";
 let client,
   busy = false,
   leaving = false;
