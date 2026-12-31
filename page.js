@@ -11,7 +11,7 @@ const report = byId("report");
 const again = byId("again");
 const reset = byId("reset");
 const clear = byId("clear");
-const sdkUrl = "https://open.wuwangwo.top/sdk/h5/1.0.1/sdk.js";
+const sdkUrl = "https://open.wuwangwo.top/sdk/h5/1.0.2/sdk.js";
 // Website key stays in memory only. A new visit always needs a fresh key.
 let reconnect;
 let client,
@@ -215,7 +215,7 @@ function bind(instance) {
       void disconnect().then(() => explain(error));
       return;
     }
-    // 1.0.1 can detect this after the visitor has been waiting on the consent page.
+    // Older cached frames may still signal that a fresh handoff is required.
     if (ready && error.code === "SESSION_WINDOW_TOO_SHORT") {
       void openView("call", true);
       return;
